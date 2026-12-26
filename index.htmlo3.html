@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Paste a Stacks transaction hash or wallet address and get a plain-English explanation of what happened.">
+<meta name="theme-color" content="#0d1117">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Clarity Bridge: Stacks transactions in plain English">
+<meta property="og:description" content="Paste a Stacks transaction hash or wallet address and see what actually happened.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230d1117'/%3E%3Cpath d='M72 30A30 30 0 1 0 72 70' stroke='%234fd1c5' stroke-width='11' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400&display=swap" rel="stylesheet">
+<title>Clarity Bridge: Stacks transactions in plain English</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #12161d;
+    --line: #1f2530;
+    --text: #e7e9ec;
+    --muted: #7c8695;
+    --accent: #4fd1c5;
+    --accent-dim: #2a5f5a;
+    --danger: #e07a7a;
+    --font: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12vh 20px 6vh;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .mark {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--text);
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  .logo-c {
+    display: inline-block;
+    height: 0.8em;
+    width: auto;
+    vertical-align: -0.02em;
+    margin-right: 0.03em;
+  }
+
+  .tagline {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin: 0 0 3.5rem;
+    line-height: 1.5;
+  }
+
+  form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+    min-width: 0;
+  }
+
+  input[type="text"]::placeholder {
+    color: #4a5261;
+  }
+
+  input[type="text"]:focus {
+    border-color: var(--accent-dim);
+  }
+
+  input[type="text"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  button {
+    background: var(--accent);
+    color: #06110f;
+    border: none;
+    border-radius: 8px;
+    padding: 0 22px;
+    font-family: var(--font);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+    white-space: nowrap;
+  }
+
+  button:hover { opacity: 0.88; }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .status {
+    min-height: 24px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .status.error { color: var(--danger); }
+
+  .spinner {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: -2px;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 26px;
+    display: none;
+  }
+
+  .result.visible {
+    display: block;
+    animation: rise 0.35s ease;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .amount {
+    font-family: var(--mono);
+    font-size: 1.7rem;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .amount .unit {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+
+  .pill {
+    font-size: 0.72rem;
+    font-family: var(--mono);
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .pill.success { color: var(--accent); border-color: var(--accent-dim); }
+  .pill.failed { color: var(--danger); border-color: #4a2e2e; }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 0;
+  }
+
+  .row + .row { border-top: 1px solid var(--line); }
+
+  .row .label {
+    color: var(--muted);
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+
+  .row .value {
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    text-align: right;
+    word-break: break-all;
+    color: var(--text);
+  }
+
+  .contract-note {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .contract-note .fn {
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+
+  .headline {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  .headline .hl {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    color: var(--accent);
+    word-break: break-word;
+  }
+
+  .row .value {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  button.copy-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-family: var(--font);
+    font-size: 0.72rem;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  button.copy-btn:hover { color: var(--text); opacity: 1; }
+  button.copy-btn.done { color: var(--accent); border-color: var(--accent-dim); }
+
+  .explorer-link {
+    display: inline-block;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    width: 100%;
+    color: var(--accent);
+    font-size: 0.84rem;
+    text-decoration: none;
+  }
+
+  .explorer-link:hover { text-decoration: underline; }
+  .explorer-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .splash {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    animation: splashOut 0.5s ease 2.4s forwards;
+  }
+
+  .splash-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .splash-word {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100px;
+    font-size: 2rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .splash-word svg {
+    height: 96px;
+    width: auto;
+    flex-shrink: 0;
+    margin-right: 0.03em;
+    animation:
+      logoIn 0.7s ease 0.05s both,
+      shrinkLogo 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
+  }
+
+  .splash-word path {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: drawC 0.75s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+  }
+
+  .splash-word .rest {
+    display: inline-block;
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    line-height: 1.5;
+    animation: restIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
+  }
+
+  .splash-credit {
+    margin-top: 10px;
+    font-family: 'Caveat', 'Segoe Script', 'Bradley Hand', 'Noto Sans Handwriting', cursive;
+    font-size: 1.2rem;
+    color: #8a8f98;
+    opacity: 0;
+    animation: creditIn 0.5s ease 1.2s forwards;
+  }
+
+  @keyframes drawC {
+    0%   { stroke-dashoffset: 100; opacity: 0; }
+    10%  { opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 1; }
+  }
+
+  @keyframes logoIn {
+    from { transform: scale(0.92); }
+    to   { transform: scale(1); }
+  }
+
+  @keyframes shrinkLogo {
+    to { height: 0.8em; }
+  }
+
+  @keyframes restIn {
+    to { max-width: 8em; opacity: 1; }
+  }
+
+  @keyframes creditIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes splashOut {
+    to { opacity: 0; visibility: hidden; }
+  }
+
+  .stage { animation: stageIn 0.6s ease 2.5s both; }
+
+  @keyframes stageIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .splash { display: none; }
+    .stage { animation: none; }
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(55% 38% at 35% 0%, rgba(79, 209, 197, 0.11), transparent 70%),
+      radial-gradient(45% 30% at 78% 4%, rgba(217, 154, 79, 0.07), transparent 70%),
+      radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+    background-size: auto, auto, 26px 26px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+  }
+
+  .stage { position: relative; z-index: 1; }
+
+  .pill.neutral { color: var(--text); }
+
+  .tx-list-title {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  button.tx-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
+    width: 100%;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    padding: 12px 0;
+    margin-top: 0;
+    text-align: left;
+    font-family: var(--font);
+    font-weight: 400;
+    white-space: normal;
+    min-width: 0;
+  }
+
+  button.tx-item:first-of-type { margin-top: 8px; }
+  button.tx-item:hover { opacity: 1; background: rgba(255, 255, 255, 0.025); }
+
+  .tx-item .tx-text {
+    font-size: 0.86rem;
+    line-height: 1.45;
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .tx-item .tx-meta {
+    font-size: 0.74rem;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tx-list-title + .move { margin-top: 8px; }
+
+  .move {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .move-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .move-amt {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+
+  .move-kind {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .move-route {
+    margin-top: 4px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  footer {
+    margin-top: 4rem;
+    color: #3a4150;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  @media (max-width: 480px) {
+    body { padding-top: 8vh; }
+    form { flex-direction: column; }
+    button { padding: 13px; }
+    .amount { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="splash" aria-hidden="true">
+  <div class="splash-inner">
+    <div class="splash-word">
+      <svg viewBox="0 8 90 84" fill="none">
+        <defs>
+          <linearGradient id="splashGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4fd1c5"/>
+            <stop offset="55%" stop-color="#f4e9d8"/>
+            <stop offset="100%" stop-color="#d99a4f"/>
+          </linearGradient>
+        </defs>
+        <path pathLength="100" d="M78 28 A38 38 0 1 0 78 72"
+              stroke="url(#splashGradient)" stroke-width="13" fill="none" stroke-linecap="round"/>
+      </svg><span class="rest">larity Bridge</span>
+    </div>
+    <div class="splash-credit">powered by nitemuse</div>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="mark">
+    <h1 aria-label="Clarity Bridge">
+      <svg class="logo-c" viewBox="0 8 90 84" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="cGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#4fd1c5"/>
+            <stop offset="55%" stop-color="#f4e9d8"/>
+            <stop offset="100%" stop-color="#d99a4f"/>
+          </linearGradient>
+        </defs>
+        <path d="M78 28 A38 38 0 1 0 78 72"
+              stroke="url(#cGradient)" stroke-width="13" fill="none" stroke-linecap="round"/>
+      </svg><span aria-hidden="true">larity Bridge</span>
+    </h1>
+  </div>
+  <p class="tagline">Paste a Stacks transaction hash or wallet address to see what actually happened.</p>
+
+  <form id="lookup-form">
+    <input
+      type="text"
+      id="tx-input"
+      placeholder="Hash (0x…) or address (SP…)"
+      autocomplete="off"
+      spellcheck="false"
+      aria-label="Stacks transaction hash or wallet address"
+    />
+    <button type="submit" id="submit-btn">Look up</button>
+  </form>
+
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="result" id="result"></div>
+
+  <footer>Reads directly from the Stacks blockchain via api.hiro.so — nothing is stored.</footer>
+</div>
+
+<script>
+  const form = document.getElementById('lookup-form');
+  const input = document.getElementById('tx-input');
+  const button = document.getElementById('submit-btn');
+  const statusEl = document.getElementById('status');
+  const resultEl = document.getElementById('result');
+
+  const STX_DECIMALS = 1000000;
+
+  function microToStx(micro) {
+    return fmtUnits(micro == null ? 0 : micro, 6);
+  }
+
+  function truncate(str, head = 8, tail = 6) {
+    if (!str) return '—';
+    if (str.length <= head + tail + 3) return str;
+    return `${str.slice(0, head)}...${str.slice(-tail)}`;
+  }
+
+  function setStatus(text, isError = false, loading = false) {
+    statusEl.classList.toggle('error', isError);
+    statusEl.innerHTML = loading ? `<span class="spinner"></span>${text}` : text;
+  }
+
+  function clearResult() {
+    resultEl.classList.remove('visible');
+    resultEl.innerHTML = '';
+  }
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  function renderRow(label, text, copyValue) {
+    const copyBtn = copyValue
+      ? `<button type="button" class="copy-btn" data-copy="${esc(copyValue)}" aria-label="Copy ${esc(label)}">Copy</button>`
+      : '';
+    return `<div class="row"><span class="label">${esc(label)}</span><span class="value">${esc(text)}${copyBtn}</span></div>`;
+  }
+
+  function splitContract(id) {
+    const i = id.indexOf('.');
+    return i > 0 ? [id.slice(0, i), id.slice(i + 1)] : [id, id];
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      try {
+        document.execCommand('copy') ? resolve() : reject(new Error('copy failed'));
+      } catch (err) {
+        reject(err);
+      } finally {
+        document.body.removeChild(ta);
+      }
+    });
+  }
+
+  function fmtUnits(raw, decimals) {
+    try {
+      let n = BigInt(raw);
+      const neg = n < 0n;
+      if (neg) n = -n;
+      const base = 10n ** BigInt(decimals);
+      const whole = (n / base).toLocaleString('en-US');
+      const frac = (n % base).toString().padStart(decimals, '0').replace(/0+$/, '').slice(0, 6);
+      return (neg ? '-' : '') + whole + (frac ? '.' + frac : '');
+    } catch (err) {
+      return String(raw);
+    }
+  }
+
+  function moveItem(e, meta) {
+    const a = e.asset;
+    const kind = a.asset_event_type || 'transfer';
+    let amt = '';
+    if (e.event_type === 'stx_asset') {
+      amt = `${microToStx(a.amount)} STX`;
+    } else if (e.event_type === 'fungible_token_asset') {
+      const [contract, tokenName] = String(a.asset_id || '').split('::');
+      const m = meta[contract];
+      if (m && typeof m.decimals === 'number') {
+        amt = `${fmtUnits(a.amount, m.decimals)} ${m.symbol || m.name || tokenName || ''}`.trim();
+      } else {
+        amt = `${a.amount} ${tokenName || 'tokens'} (raw units)`;
+      }
+    } else {
+      const coll = String(a.asset_id || '').split('::')[1];
+      const repr = (a.value && a.value.repr) ? a.value.repr : '';
+      const idMatch = /^u(\d+)$/.exec(repr);
+      amt = `${coll || 'NFT'} ${idMatch ? '#' + idMatch[1] : repr}`.trim();
+    }
+    let route;
+    if (kind === 'mint') route = `to ${truncate(a.recipient)}`;
+    else if (kind === 'burn') route = `from ${truncate(a.sender)}`;
+    else route = `${truncate(a.sender)} → ${truncate(a.recipient)}`;
+    return `<div class="move"><div class="move-top"><span class="move-amt">${esc(amt)}</span><span class="move-kind">${esc(kind)}</span></div><div class="move-route">${esc(route)}</div></div>`;
+  }
+
+  function movedHtml(tx, meta) {
+    const all = tx.events || [];
+    const kinds = ['stx_asset', 'fungible_token_asset', 'non_fungible_token_asset'];
+    const evs = all.filter((e) => e.asset && kinds.includes(e.event_type));
+    if (!evs.length) return '';
+    const shown = evs.slice(0, 12);
+    const hidden = (evs.length - shown.length) + Math.max((tx.event_count || 0) - all.length, 0);
+    const more = hidden > 0
+      ? `<div class="contract-note">+ ${hidden} more not shown. See the full list on the explorer.</div>`
+      : '';
+    return `<div class="tx-list-title">What moved</div>${shown.map((e) => moveItem(e, meta)).join('')}${more}`;
+  }
+
+  async function loadTokenMeta(tx) {
+    const ids = [...new Set(
+      (tx.events || [])
+        .filter((e) => e.event_type === 'fungible_token_asset' && e.asset && e.asset.asset_id)
+        .map((e) => e.asset.asset_id.split('::')[0])
+    )].slice(0, 6);
+    if (!ids.length) return;
+    const meta = {};
+    await Promise.all(ids.map(async (id) => {
+      try {
+        meta[id] = await getJson(`https://api.hiro.so/metadata/v1/ft/${encodeURIComponent(id)}`);
+      } catch (err) { /* fall back to raw units */ }
+    }));
+    const el = document.getElementById('moved-section');
+    if (el && el.dataset.tx === tx.tx_id) el.innerHTML = movedHtml(tx, meta);
+  }
+
+  function describeTx(tx) {
+    const statusMap = {
+      success: { text: 'confirmed', cls: 'success' },
+      pending: { text: 'pending', cls: '' },
+      abort_by_response: { text: 'failed', cls: 'failed' },
+      abort_by_post_condition: { text: 'failed (post-condition)', cls: 'failed' },
+    };
+    const isDropped = (tx.tx_status || '').startsWith('dropped');
+    const st = statusMap[tx.tx_status] ||
+      (isDropped ? { text: 'dropped', cls: 'failed' } : { text: tx.tx_status || 'unknown', cls: '' });
+    let statusNote = '';
+    if (tx.tx_status === 'pending') {
+      statusNote = '<div class="contract-note">This transaction hasn’t been confirmed yet, so there’s no block or time. Check again in a few minutes.</div>';
+    } else if (isDropped) {
+      statusNote = '<div class="contract-note">This transaction was dropped by the network and was never confirmed.</div>';
+    }
+    const failed = (tx.tx_status || '').startsWith('abort');
+    const hl = (t) => `<span class="hl">${esc(t)}</span>`;
+    const sender = hl(truncate(tx.sender_address));
+
+    let headline = '';
+    let receiver = null;
+    let contractId = null;
+
+    if (tx.tx_type === 'token_transfer' && tx.token_transfer) {
+      receiver = tx.token_transfer.recipient_address;
+      headline = `${sender} ${failed ? 'tried to send' : 'sent'} ${hl(microToStx(tx.token_transfer.amount) + ' STX')} to ${hl(truncate(receiver))}`;
+    } else if (tx.tx_type === 'contract_call' && tx.contract_call) {
+      contractId = tx.contract_call.contract_id;
+      const name = splitContract(contractId)[1];
+      headline = `${sender} ${failed ? 'tried to call' : 'called'} ${hl(tx.contract_call.function_name)} on ${hl(name)}`;
+    } else if (tx.tx_type === 'smart_contract' && tx.smart_contract) {
+      contractId = tx.smart_contract.contract_id;
+      const name = splitContract(contractId)[1];
+      headline = `${sender} ${failed ? 'tried to deploy' : 'deployed'} the contract ${hl(name)}`;
+    } else {
+      headline = `${sender} made a ${hl((tx.tx_type || 'unknown').replace(/_/g, ' '))} transaction`;
+    }
+
+    let rows = '';
+    rows += renderRow('Type', tx.tx_type ? tx.tx_type.replace(/_/g, ' ') : '—');
+    rows += renderRow('Sender', truncate(tx.sender_address), tx.sender_address);
+    if (receiver) rows += renderRow('Recipient', truncate(receiver), receiver);
+    if (contractId) {
+      const cname = splitContract(contractId)[1];
+      const label = cname.length > 18 ? `${cname.slice(0, 9)}…${cname.slice(-7)}` : cname;
+      rows += renderRow('Contract', label, contractId);
+    }
+    rows += renderRow('Fee', `${microToStx(tx.fee_rate)} STX`);
+    if (tx.block_height) rows += renderRow('Block', tx.block_height.toLocaleString());
+    if (txTime(tx)) {
+      rows += renderRow('Time', new Date(txTime(tx)).toLocaleString());
+    }
+    if (tx.tx_id) rows += renderRow('Hash', truncate(tx.tx_id, 10, 8), tx.tx_id);
+
+    const explorer = tx.tx_id
+      ? `<a class="explorer-link" href="https://explorer.hiro.so/txid/${encodeURIComponent(tx.tx_id)}?chain=mainnet" target="_blank" rel="noopener noreferrer">View on Hiro Explorer ↗</a>`
+      : '';
+
+    resultEl.innerHTML = `
+      <div class="result-top">
+        <div class="headline">${headline}</div>
+        <div class="pill ${st.cls}">${esc(st.text)}</div>
+      </div>
+      ${rows}
+      <div id="moved-section" data-tx="${esc(tx.tx_id || '')}">${movedHtml(tx, {})}</div>
+      ${statusNote}
+      ${explorer}
+    `;
+    resultEl.classList.add('visible');
+    loadTokenMeta(tx);
+  }
+
+  const TX_RE = /^(0x)?[0-9a-fA-F]{64}$/;
+  const ADDR_RE = /^S[PM][0-9A-Za-z]{30,50}(\.[A-Za-z][A-Za-z0-9_-]{0,127})?$/;
+
+  function txTime(tx) {
+    return tx.block_time_iso || tx.burn_block_time_iso || null;
+  }
+
+  function timeAgo(iso) {
+    if (!iso) return 'pending';
+    const secs = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (secs < 60) return 'just now';
+    const mins = Math.round(secs / 60);
+    if (mins < 60) return `${mins} min ago`;
+    const hrs = Math.round(secs / 3600);
+    if (hrs < 24) return `${hrs} hr ago`;
+    const days = Math.round(secs / 86400);
+    if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+    return new Date(iso).toLocaleDateString();
+  }
+
+  function oneLiner(tx, addr) {
+    if (tx.tx_type === 'token_transfer' && tx.token_transfer) {
+      const amt = microToStx(tx.token_transfer.amount);
+      const received = tx.sender_address !== addr && tx.token_transfer.recipient_address === addr;
+      return received ? `Received ${amt} STX` : `Sent ${amt} STX`;
+    }
+    if (tx.tx_type === 'contract_call' && tx.contract_call) {
+      return `Contract call: ${tx.contract_call.function_name} on ${splitContract(tx.contract_call.contract_id)[1]}`;
+    }
+    if (tx.tx_type === 'smart_contract' && tx.smart_contract) {
+      return `Deployed ${splitContract(tx.smart_contract.contract_id)[1]}`;
+    }
+    return (tx.tx_type || 'transaction').replace(/_/g, ' ');
+  }
+
+  function renderTxItem(tx, addr) {
+    const failed = (tx.tx_status || '').startsWith('abort');
+    const meta = timeAgo(txTime(tx)) + (failed ? ' · failed' : '');
+    return `<button type="button" class="tx-item" data-tx="${esc(tx.tx_id)}">
+      <span class="tx-text">${esc(oneLiner(tx, addr))}</span>
+      <span class="tx-meta">${esc(meta)}</span>
+    </button>`;
+  }
+
+  function describeAddress(addr, bal, txs, txErr) {
+    const stx = (bal && bal.stx) || {};
+    const ftCount = Object.keys((bal && bal.fungible_tokens) || {}).length;
+    const nftCount = Object.keys((bal && bal.non_fungible_tokens) || {}).length;
+    const locked = Number(stx.locked || 0);
+
+    let rows = '';
+    rows += renderRow('Address', truncate(addr, 10, 8), addr);
+    rows += renderRow('Total received', `${microToStx(stx.total_received || 0)} STX`);
+    rows += renderRow('Total sent', `${microToStx(stx.total_sent || 0)} STX`);
+    if (locked > 0) rows += renderRow('Locked', `${microToStx(locked)} STX`);
+    rows += renderRow(
+      'Other assets',
+      `${ftCount} token${ftCount === 1 ? '' : 's'} · ${nftCount} NFT${nftCount === 1 ? '' : 's'}`
+    );
+
+    let list = '';
+    if (txs === null) {
+      let reason = '';
+      if (txErr && txErr.code) reason = ` (error ${txErr.code})`;
+      else if (txErr && txErr.name === 'AbortError') reason = ' (it took too long)';
+      list = `<div class="contract-note">Recent transactions are unavailable right now${esc(reason)}. A very busy contract can be slow to load. <button type="button" class="copy-btn" data-retry="1">Try again</button></div>`;
+    } else {
+      const items = ((txs && txs.results) || []).map((it) => it.tx || it).filter((t) => t && t.tx_id);
+      if (!items.length) {
+        list = '<div class="contract-note">No transactions found for this address yet.</div>';
+      } else {
+        list = '<div class="tx-list-title">Recent transactions</div>' +
+          items.map((t) => renderTxItem(t, addr)).join('');
+      }
+    }
+
+    resultEl.innerHTML = `
+      <div class="result-top">
+        <div class="headline">This wallet holds <span class="hl">${esc(microToStx(stx.balance || 0))} STX</span></div>
+        <div class="pill neutral">wallet</div>
+      </div>
+      ${rows}
+      ${list}
+      <a class="explorer-link" href="https://explorer.hiro.so/address/${encodeURIComponent(addr)}?chain=mainnet" target="_blank" rel="noopener noreferrer">View on Hiro Explorer ↗</a>
+    `;
+    resultEl.classList.add('visible');
+  }
+
+  async function getJson(url, timeoutMs = 15000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      if (!res.ok) {
+        const err = new Error('http');
+        err.code = res.status;
+        throw err;
+      }
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function handleError(err, notFoundMsg) {
+    if (err.code === 404) setStatus(notFoundMsg, true);
+    else if (err.code === 429) setStatus('Too many lookups right now. Wait a minute and try again.', true);
+    else if (err.code) setStatus(`Something went wrong (${err.code}). Try again in a moment.`, true);
+    else if (err.name === 'AbortError') setStatus('The network is slow right now. Please try again.', true);
+    else setStatus('Could not reach the Stacks network. Check your connection and try again.', true);
+  }
+
+  async function lookupTx(hash) {
+    button.disabled = true;
+    setStatus('Fetching transaction...', false, true);
+    try {
+      const tx = await getJson(`https://api.hiro.so/extended/v1/tx/${hash}`);
+      setStatus('');
+      describeTx(tx);
+    } catch (err) {
+      handleError(err, 'No transaction found with that hash. Double-check it and try again.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function fetchAddressTxs(enc) {
+    const urls = [
+      `https://api.hiro.so/extended/v1/address/${enc}/transactions?limit=10`,
+      `https://api.hiro.so/extended/v2/addresses/${enc}/transactions?limit=10`,
+    ];
+    let lastErr = null;
+    for (const url of urls) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          return await getJson(url, 12000);
+        } catch (err) {
+          lastErr = err;
+          if (err.code === 429 && attempt === 0) {
+            await sleep(1500);
+            continue;
+          }
+          break;
+        }
+      }
+    }
+    throw lastErr || new Error('failed');
+  }
+
+  async function lookupAddress(addr) {
+    button.disabled = true;
+    setStatus('Fetching wallet...', false, true);
+    try {
+      const enc = encodeURIComponent(addr);
+      const [bal, txResult] = await Promise.all([
+        getJson(`https://api.hiro.so/extended/v1/address/${enc}/balances`),
+        fetchAddressTxs(enc).then((data) => ({ data }), (err) => ({ err })),
+      ]);
+      setStatus('');
+      describeAddress(addr, bal, txResult.data || null, txResult.err || null);
+    } catch (err) {
+      handleError(err, 'No wallet found for that address.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function setHash(value) {
+    try {
+      history.replaceState(null, '', '#' + encodeURIComponent(value));
+    } catch (err) { /* some browsers block this for local files */ }
+  }
+
+  function cleanInput(raw) {
+    return String(raw)
+      .replace(/[\u200B-\u200D\uFEFF]/g, '')
+      .replace(/\s+/g, '')
+      .replace(/^[`'"“”‘’(]+/, '')
+      .replace(/[`'"“”‘’).,;:!?]+$/, '');
+  }
+
+  function lookup(raw) {
+    clearResult();
+    const q = cleanInput(raw);
+    if (q) input.value = q;
+    if (!q) {
+      setStatus('Enter a transaction hash or wallet address first.', true);
+      return;
+    }
+    if (TX_RE.test(q)) {
+      const hash = q.startsWith('0x') ? q : '0x' + q;
+      setHash(hash);
+      return lookupTx(hash);
+    }
+    if (ADDR_RE.test(q)) {
+      const [main, name] = q.split('.');
+      const addr = name ? `${main.toUpperCase()}.${name}` : main.toUpperCase();
+      setHash(addr);
+      return lookupAddress(addr);
+    }
+    if (/^S[TN][0-9A-Za-z]{30,50}/.test(q)) {
+      setStatus('Only Stacks mainnet is supported right now. Mainnet addresses start with SP.', true);
+      return;
+    }
+    const preview = q.length > 24 ? `${q.slice(0, 12)}…${q.slice(-10)}` : q;
+    setStatus(`That doesn’t look like a transaction hash (64 characters) or a Stacks address (starts with SP). The app read ${q.length} characters: ${esc(preview)}`, true);
+  }
+
+  resultEl.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-retry]')) {
+      lookup(input.value);
+      return;
+    }
+    const txBtn = e.target.closest('[data-tx]');
+    if (txBtn) {
+      input.value = txBtn.dataset.tx;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lookup(txBtn.dataset.tx);
+      return;
+    }
+    const btn = e.target.closest('[data-copy]');
+    if (!btn) return;
+    try {
+      await copyText(btn.dataset.copy);
+      btn.textContent = 'Copied';
+      btn.classList.add('done');
+    } catch (err) {
+      btn.textContent = 'Failed';
+    }
+    setTimeout(() => {
+      btn.textContent = 'Copy';
+      btn.classList.remove('done');
+    }, 1500);
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    lookup(input.value);
+  });
+
+  function runFromHash() {
+    let h = '';
+    try {
+      h = decodeURIComponent(location.hash.slice(1)).trim();
+    } catch (err) {
+      return;
+    }
+    if (h) {
+      input.value = h;
+      lookup(h);
+    }
+  }
+
+  window.addEventListener('hashchange', runFromHash);
+  runFromHash();
+</script>
+
+</body>
+</html>
